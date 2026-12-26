@@ -1,37 +1,38 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { api, payload } from "../api/client";
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => localStorage.getItem("token") ? {} : null);
+
+  useEffect(() => {
+    const clear = () => setUser(null);
+    window.addEventListener("pulseops:unauthorized", clear);
+    if (localStorage.getItem("token")) me().catch(() => logout());
+    return () => window.removeEventListener("pulseops:unauthorized", clear);
+  }, []);
 
   const login = async (email, password) => {
-    // Would call /api/auth/login via API client; stubbed for structure
-    const res = await fetch("/api/auth/login", {
+    const body = await api("/api/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password })
     });
-    const data = await res.json();
-    if (res.ok) {
-      localStorage.setItem("token", data.token);
-      setUser(data.user);
-    }
-    return res.ok;
+    const data = payload(body);
+    if (data.token) localStorage.setItem("token", data.token);
+    setUser(data.user || null);
+    return true;
   };
 
   const register = async (name, email, password) => {
-    const res = await fetch("/api/auth/register", {
+    const body = await api("/api/auth/register", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password })
     });
-    const data = await res.json();
-    if (res.ok) {
-      localStorage.setItem("token", data.token);
-      setUser(data.user);
-    }
-    return res.ok;
+    const data = payload(body);
+    if (data.token) localStorage.setItem("token", data.token);
+    setUser(data.user || null);
+    return true;
   };
 
   const logout = () => {
@@ -40,13 +41,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const me = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) return setUser(null);
-    const res = await fetch("/api/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (res.ok) setUser(data.user);
+    if (!localStorage.getItem("token")) return setUser(null);
+    const data = payload(await api("/api/auth/me"));
+    setUser(data.user || data);
   };
 
   return (
