@@ -79,8 +79,8 @@ client/src/
 Requirements: Node.js, npm, and MongoDB. The integration suite uses `mongodb-memory-server`.
 
 ```bash
-git clone https://github.com/vm-siddhu/PulseOps-.git
-cd PulseOps-
+git clone https://github.com/vm-siddhu/PulseOps.git
+cd PulseOps
 ```
 
 Copy `server/.env.example` to `server/.env`, then set an appropriate `JWT_SECRET` and `MONGO_URI`.
