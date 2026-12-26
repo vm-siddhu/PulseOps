@@ -22,9 +22,9 @@ exports.dashboard = async (req, res, next) => {
         openBySeverity: [
           { $lookup: {
             from: "incidents",
-            let: { serviceId: "$_id" },
+            let: { serviceId: "$_id", ownerId: "$owner" },
             pipeline: [
-              { $match: { $expr: { $and: [{ $eq: ["$service", "$$serviceId"] }, { $in: ["$status", ["open", "investigating"]] }] } } }
+              { $match: { $expr: { $and: [{ $eq: ["$service", "$$serviceId"] }, { $eq: ["$owner", "$$ownerId"] }, { $in: ["$status", ["open", "investigating"]] }] } } }
             ],
             as: "active"
           } },
@@ -33,7 +33,12 @@ exports.dashboard = async (req, res, next) => {
           { $project: { severity: "$_id", count: 1, _id: 0 } }
         ],
         mttr: [
-          { $lookup: { from: "incidents", localField: "_id", foreignField: "service", as: "incidents" } },
+          { $lookup: {
+            from: "incidents",
+            let: { serviceId: "$_id", ownerId: "$owner" },
+            pipeline: [{ $match: { $expr: { $and: [{ $eq: ["$service", "$$serviceId"] }, { $eq: ["$owner", "$$ownerId"] }] } } }],
+            as: "incidents"
+          } },
           { $unwind: "$incidents" },
           { $match: { "incidents.status": "resolved", "incidents.resolvedAt": { $exists: true } } },
           { $project: { duration: { $subtract: ["$incidents.resolvedAt", "$incidents.openedAt"] } } },
@@ -54,11 +59,11 @@ exports.dashboard = async (req, res, next) => {
 exports.statusPage = async (req, res, next) => {
   try {
     const service = await Service.findOne({ slug: req.params.slug })
-      .select("name status uptimePct recentChecks lastCheckedAt");
+      .select("owner name status uptimePct recentChecks lastCheckedAt");
     if (!service) return res.status(404).json({ success: false, message: "Service not found" });
     const total = service.recentChecks.length;
     const uptimePct = total ? (service.recentChecks.filter(c => c.ok).length / total) * 100 : 100;
-    const incidents = await Incident.find({ service: service._id })
+    const incidents = await Incident.find({ service: service._id, owner: service.owner })
       .select("severity status openedAt resolvedAt timeline")
       .sort({ openedAt: -1 }).limit(10);
     res.json({

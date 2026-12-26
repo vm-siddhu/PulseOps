@@ -15,14 +15,21 @@ function privateIP(ip) {
   if (net.isIPv6(ip)) {
     const lower = ip.toLowerCase();
     if (lower === "::1" || lower === "::" || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe8") || lower.startsWith("fe9") || lower.startsWith("fea") || lower.startsWith("feb")) return true;
-    const mapped = lower.match(/^::ffff:(.*)$/);
-    if (mapped) return net.isIPv4(mapped[1]) ? privateIPv4(mapped[1]) : false;
+    const mapped = lower.match(/^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/);
+    if (mapped) {
+      const address = mapped[1] || [
+        parseInt(mapped[2], 16) >> 8,
+        parseInt(mapped[2], 16) & 255,
+        parseInt(mapped[3], 16) >> 8,
+        parseInt(mapped[3], 16) & 255
+      ].join(".");
+      return net.isIPv4(address) && privateIPv4(address);
+    }
   }
   return false;
 }
 
 async function urlGuard(value) {
-  if (process.env.ALLOW_PRIVATE_TARGETS === "true") return { valid: true };
   let url;
   try {
     url = new URL(value);
@@ -30,19 +37,20 @@ async function urlGuard(value) {
     return { valid: false, message: "URL must be a valid http or https URL" };
   }
   if (!["http:", "https:"].includes(url.protocol)) return { valid: false, message: "Only http and https URLs are allowed" };
-  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || privateIP(host)) {
+  const allowPrivate = process.env.ALLOW_PRIVATE_TARGETS === "true";
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
+  if (!allowPrivate && (host === "localhost" || host.endsWith(".localhost") || privateIP(host))) {
     return { valid: false, message: "Private or local targets are not allowed" };
   }
   try {
     const addresses = await dns.lookup(host, { all: true, verbatim: true });
-    if (addresses.some(({ address }) => privateIP(address))) {
+    if (!allowPrivate && addresses.some(({ address }) => privateIP(address))) {
       return { valid: false, message: "Private or local targets are not allowed" };
     }
+    return { valid: true, addresses };
   } catch (_) {
     return { valid: false, message: "Target hostname could not be resolved" };
   }
-  return { valid: true };
 }
 
 module.exports = urlGuard;

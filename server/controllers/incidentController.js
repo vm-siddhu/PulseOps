@@ -1,4 +1,5 @@
 const Incident = require("../models/Incident");
+const mongoose = require("mongoose");
 
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
@@ -16,6 +17,7 @@ exports.listIncidents = async (req, res, next) => {
 
 exports.getIncident = async (req, res, next) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 404, "Incident not found");
     const incident = await Incident.findOne({ _id: req.params.id, owner: req.user.id }).populate("service", "name slug status");
     if (!incident) return fail(res, 404, "Incident not found");
     res.json({ success: true, data: incident });
@@ -24,6 +26,7 @@ exports.getIncident = async (req, res, next) => {
 
 exports.updateStatus = async (req, res, next) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 404, "Incident not found");
     const incident = await Incident.findOne({ _id: req.params.id, owner: req.user.id });
     if (!incident) return fail(res, 404, "Incident not found");
     const to = req.body && req.body.status;
@@ -46,13 +49,17 @@ exports.updateStatus = async (req, res, next) => {
     });
     await incident.save();
     res.json({ success: true, data: incident });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err.code === 11000) return fail(res, 409, "An active incident already exists for this service");
+    next(err);
+  }
 };
 
 exports.addNote = async (req, res, next) => {
   try {
     const note = req.body && req.body.note;
-    if (!note || !note.trim()) return fail(res, 400, "note is required");
+    if (typeof note !== "string" || !note.trim()) return fail(res, 400, "note is required");
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 404, "Incident not found");
     const incident = await Incident.findOne({ _id: req.params.id, owner: req.user.id });
     if (!incident) return fail(res, 404, "Incident not found");
     incident.timeline.push({ type: "note", note: note.trim(), at: new Date(), by: req.user.id });
