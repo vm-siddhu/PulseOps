@@ -5,7 +5,7 @@ import useLiveResource from "../api/useLiveResource";
 import StatusBadge from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
 
-const field = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10";
 const dateText = (date) => date ? new Date(date).toLocaleString() : "Not checked yet";
 
 export default function Services() {
@@ -57,32 +57,34 @@ export default function Services() {
   return (
     <section>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-sm font-medium text-indigo-600">Monitor</p><h1 className="mt-1 text-2xl font-bold tracking-tight">Services</h1><p className="mt-1 text-sm text-slate-500">Manage endpoints and review their latest health checks.</p></div>
-        <button onClick={toggleDemo} disabled={demoBusy} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-60">{demoBusy ? "Updating..." : "Toggle Demo Target"}</button>
+        <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-600">Monitor</p><h1 className="mt-1.5 text-[26px] font-semibold tracking-tight text-slate-900">Services</h1><p className="mt-1 text-sm text-slate-500">Manage endpoints and review their latest health checks.</p></div>
+        <button onClick={toggleDemo} disabled={demoBusy} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60">
+          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />{demoBusy ? "Updating..." : "Toggle Demo Target"}
+        </button>
       </div>
-      <form onSubmit={submit} className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{editing ? "Edit service" : "Add a service"}</h2>{editing && <button type="button" onClick={reset} className="text-sm text-slate-500 hover:text-slate-900">Cancel</button>}</div>
+      <form onSubmit={submit} className="mb-5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-3.5 flex items-center justify-between"><h2 className="text-[13px] font-semibold tracking-tight text-slate-900">{editing ? "Edit service" : "Add a service"}</h2>{editing && <button type="button" onClick={reset} className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">Cancel</button>}</div>
         <div className="grid gap-3 md:grid-cols-[1fr_2fr_10rem_auto]">
           <input className={field} name="name" placeholder="Service name" required value={form.name} onChange={change} />
           <input className={field} name="url" type="url" placeholder="https://example.com/health" required value={form.url} onChange={change} />
           <select className={field} name="severity" value={form.severity} onChange={change}><option value="low">Low severity</option><option value="medium">Medium severity</option><option value="high">High severity</option><option value="critical">Critical</option></select>
-          <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{saving ? "Saving..." : editing ? "Save" : "Add service"}</button>
+          <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:opacity-60">{saving ? "Saving..." : editing ? "Save" : "Add service"}</button>
         </div>
-        {actionError && <p role="alert" className="mt-3 text-sm text-red-700">{actionError}</p>}
+        {actionError && <p role="alert" className="mt-3 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-700">{actionError}</p>}
       </form>
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {loading && !services ? <div className="p-10 text-center text-sm text-slate-500">Loading services...</div> : error && !services ? <div className="p-10 text-center"><p role="alert" className="text-sm text-red-700">{error}</p><button onClick={refresh} className="mt-3 text-sm font-semibold text-indigo-600">Try again</button></div> : !services?.length ? <div className="p-10 text-center"><p className="font-semibold">No services yet</p><p className="mt-1 text-sm text-slate-500">Add your first endpoint above to start monitoring.</p></div> : (
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
+        {loading && !services ? <div className="p-10 text-center text-sm text-slate-500">Loading services...</div> : error && !services ? <div className="p-10 text-center"><p role="alert" className="text-sm text-rose-700">{error}</p><button onClick={refresh} className="mt-3 rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50">Try again</button></div> : !services?.length ? <div className="p-10 text-center"><p className="text-sm font-semibold text-slate-800">No services yet</p><p className="mt-1 text-sm text-slate-500">Add your first endpoint above to start monitoring.</p></div> : (
           <>
-            {error && <p className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-800">Refresh failed: {error}</p>}
+            {error && <p className="border-b border-amber-100 bg-amber-50/80 px-5 py-3 text-sm text-amber-800">Refresh failed: {error}</p>}
             <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Service</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Severity</th><th className="px-5 py-3">Last checked</th><th className="px-5 py-3">Actions</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{services.map((service) => (
-                <tr key={service._id} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-4"><div className="font-semibold">{service.name}</div><a className="mt-1 block max-w-sm truncate text-xs text-slate-500 hover:text-indigo-600" href={service.url} target="_blank" rel="noreferrer">{service.url}</a><Link className="mt-1 inline-block text-xs font-medium text-indigo-600" to={`/status/${service.slug}`}>Public status page</Link></td>
+              <thead className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-5 py-3.5">Service</th><th className="px-5 py-3.5">Status</th><th className="px-5 py-3.5">Severity</th><th className="px-5 py-3.5">Last checked</th><th className="px-5 py-3.5">Actions</th></tr></thead>
+              <tbody className="divide-y divide-slate-100/90">{services.map((service) => (
+                <tr key={service._id} className="transition-colors hover:bg-slate-50/70">
+                  <td className="px-5 py-4"><div className="font-semibold tracking-tight text-slate-900">{service.name}</div><a className="mt-1.5 block max-w-sm truncate font-mono text-[11px] text-slate-500 transition hover:text-indigo-600" href={service.url} target="_blank" rel="noreferrer">{service.url}</a><Link className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 transition hover:text-indigo-800" to={`/status/${service.slug}`}>Public status page <span aria-hidden="true">↗</span></Link></td>
                   <td className="px-5 py-4"><StatusBadge value={service.status} /></td>
                   <td className="px-5 py-4"><StatusBadge value={service.severity} /></td>
-                  <td className="px-5 py-4 text-slate-500">{dateText(service.lastCheckedAt)}</td>
-                  <td className="px-5 py-4"><div className="flex gap-3"><button onClick={() => edit(service)} className="font-medium text-indigo-600 hover:text-indigo-800">Edit</button><button onClick={() => remove(service)} className="font-medium text-red-600 hover:text-red-800">Delete</button></div></td>
+                  <td className="px-5 py-4 text-xs text-slate-500 tabular-nums">{dateText(service.lastCheckedAt)}</td>
+                  <td className="px-5 py-4"><div className="flex gap-1.5"><button onClick={() => edit(service)} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50">Edit</button><button onClick={() => remove(service)} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">Delete</button></div></td>
                 </tr>
               ))}</tbody>
             </table></div>
